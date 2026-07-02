@@ -30,6 +30,7 @@ DynaChartView/
 ├─ ChartStore/                    # Chart data structure and parsing related code
 │  └─ include/
 │     └─ chart_store.h            # ChartStore class definition
+├─ dynachartview_mcp_server.py      # MCP server script for AI agent integration
 ├─ .gitignore
 ├─ .gitattributes
 └─ LICENSE.txt
@@ -124,6 +125,85 @@ int main() {
     return 0;
 }
 ```
+
+
+## 🤖 MCP (Model Context Protocol) Integration
+
+DynaChartView can be used as an **MCP server**, allowing AI agents (such as Claude Desktop, Hermes Agent, Codex, etc.) to render charts directly through natural language conversations.
+
+### What is MCP?
+
+The [Model Context Protocol](https://modelcontextprotocol.io) is an open standard that connects AI agents to external tools and data sources. By wrapping DynaChartView as an MCP server, any MCP-compatible AI assistant can:
+
+- Render chart XML files to PNG images on demand
+- Inspect chart metadata (note counts, BPM changes, etc.)
+- Customize rendering parameters through natural language requests
+
+### MCP Server Setup
+
+The MCP server is a Python script (`dynachartview_mcp_server.py`) that lives alongside the `DynaChartView.exe` binary. To configure it:
+
+#### Hermes Agent
+
+```yaml
+# ~/.hermes/config.yaml (or C:/Users/<username>/AppData/Local/hermes/config.yaml if using Windows)
+mcp_servers:
+  dynachartview:
+    command: python
+    args:
+      - path/to/dynachartview_mcp_server.py
+    env:
+      DYNA_CHART_VIEW_PATH: path/to/DynaChartView.exe
+```
+
+Then reload MCP servers:
+```
+/reload-mcp
+```
+
+#### Claude Desktop
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "command": "python",
+      "args": ["path/to/dynachartview_mcp_server.py"],
+      "env": {
+        "DYNA_CHART_VIEW_PATH": "path/to/DynaChartView.exe"
+      }
+    }
+  }
+}
+```
+
+### Available Tools
+
+| Tool | Description |
+|------|-------------|
+| `render_chart` | Render an XML chart file to PNG. Supports all CLI parameters (scale, speed, page-limit, bar-span, font, legacy-render) |
+| `get_chart_info` | Parse chart metadata: note counts per lane, tap/chain/hold breakdown, BPM changes |
+| `get_executable_info` | Show DynaChartView version, path, and help text |
+| `list_render_options` | List all rendering parameters with descriptions and defaults |
+
+### Prompt Examples
+
+Once configured, you can ask your AI agent to render charts naturally:
+
+**Basic render:**
+> "Render this chart to PNG: C:\charts\song.xml"
+
+**With custom parameters:**
+> "Render C:\charts\song.xml to PNG with speed 1.2, scale 0.5, 24 bars per page, and bar line interval 4"
+
+**Batch preview:**
+> "Generate preview images for all .xml files in C:\charts\ranking\ — 20 bars per page, speed 0.8"
+
+**Get chart info before rendering:**
+> "Tell me the note count and difficulty of C:\charts\song.xml, then render it with appropriate settings"
+
+**Adjust and re-render:**
+> "Re-render C:\charts\song.png with speed 0.7 instead — the bars are too tall"
 
 ---
 

@@ -30,6 +30,7 @@ DynaChartView/
 ├─ ChartStore/                    # 谱面数据结构与解析相关代码
 │  └─ include/
 │     └─ chart_store.h            # ChartStore 类定义
+├─ dynachartview_mcp_server.py      # MCP 服务器脚本
 ├─ .gitignore
 ├─ .gitattributes
 └─ LICENSE.txt
@@ -124,6 +125,85 @@ int main() {
     return 0;
 }
 ```
+
+
+## 🤖 MCP（模型上下文协议）集成
+
+DynaChartView 可作为 **MCP 服务器** 运行，让 AI 智能体（如 Claude Desktop、Hermes Agent、Codex 等）通过自然语言对话直接渲染谱面。
+
+### 什么是 MCP？
+
+[模型上下文协议（MCP）](https://modelcontextprotocol.io) 是一个开放标准，用于将 AI 智能体连接到外部工具和数据源。将 DynaChartView 封装为 MCP 服务器后，任何兼容 MCP 的 AI 助手都可以：
+
+- 按需将谱面 XML 渲染为 PNG 图片
+- 查看谱面元数据（音符数、BPM 变化等）
+- 通过自然语言请求自定义渲染参数
+
+### MCP 服务器设置
+
+MCP 服务器是一个 Python 脚本（`dynachartview_mcp_server.py`），与 `DynaChartView.exe` 放在同一目录下。配置方法如下：
+
+#### Hermes Agent
+
+```yaml
+# ~/.hermes/config.yaml (Windows系统的hermes为 C:/Users/<username>/AppData/Local/hermes/config.yaml)
+mcp_servers:
+  dynachartview:
+    command: python
+    args:
+      - path/to/dynachartview_mcp_server.py
+    env:
+      DYNA_CHART_VIEW_PATH: path/to/DynaChartView.exe
+```
+
+然后重载 MCP：
+```
+/reload-mcp
+```
+
+#### Claude Desktop
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "command": "python",
+      "args": ["path/to/dynachartview_mcp_server.py"],
+      "env": {
+        "DYNA_CHART_VIEW_PATH": "path/to/DynaChartView.exe"
+      }
+    }
+  }
+}
+```
+
+### 可用工具
+
+| 工具 | 说明 |
+|------|------|
+| `render_chart` | 渲染 XML 谱面为 PNG，支持所有 CLI 参数（scale、speed、page-limit、bar-span、font、legacy-render） |
+| `get_chart_info` | 解析谱面元数据：每道音符数、TAP/CHAIN/HOLD 统计、BPM 变化次数 |
+| `get_executable_info` | 显示 DynaChartView 版本、路径和帮助信息 |
+| `list_render_options` | 列出所有渲染参数及其说明与默认值 |
+
+### 交互示例
+
+配置完成后，你可以用自然语言让 AI 助手渲染谱面：
+
+**基础渲染：**
+> "把 C:\charts\song.xml 渲染成 PNG"
+
+**自定义参数：**
+> "渲染 C:\charts\song.xml，speed 1.2，scale 0.5，每页 24 小节，小节线间隔 4"
+
+**批量预览：**
+> "把 C:\charts\ranking\ 下所有 .xml 生成预览图，每页 20 小节，speed 0.8"
+
+**先看信息再渲染：**
+> "看看 C:\charts\song.xml 的音符数，然后选合适的参数渲染"
+
+**调整重渲：**
+> "重新渲染 C:\charts\song.png，speed 改成 0.7 —— 条太高了"
 
 ---
 ## 📦 发布安装包
@@ -532,5 +612,3 @@ renderer.render(chart, "output.png", options);
 ---
 
 **Happy Charting! 🎵**
-
-
