@@ -6,7 +6,8 @@ exposing chart rendering and chart info extraction as callable tools for AI agen
 
 Usage:
     python dynachart_mcp_server.py                     # stdio mode (for Hermes/Claude)
-    python dynachart_mcp_server.py --transport sse     # HTTP SSE mode
+    python dynachartview_mcp_server.py --transport http # Streamable HTTP mode
+    python dynachartview_mcp_server.py --transport sse  # Legacy HTTP SSE mode
 
 Requirements:
     pip install fastmcp
@@ -22,6 +23,7 @@ Configure in Hermes ~/.hermes/config.yaml
 """
 
 import os
+import re
 import sys
 import subprocess
 import json
@@ -29,6 +31,56 @@ import tempfile
 import shutil
 from pathlib import Path
 from typing import Optional
+
+
+# ---------------------------------------------------------------------------
+# Load .env
+# ---------------------------------------------------------------------------
+
+def _load_dotenv() -> None:
+    """Load KEY=VALUE pairs from a .env file without overriding existing env vars.
+
+    Looks for .env next to this script and in the current working directory.
+    """
+    script_dir = Path(__file__).resolve().parent
+    seen = set()
+    for env_file in (script_dir / ".env", Path.cwd() / ".env"):
+        try:
+            resolved = env_file.resolve()
+        except OSError:
+            continue
+        if resolved in seen or not resolved.is_file():
+            continue
+        seen.add(resolved)
+        try:
+            lines = resolved.read_text(encoding="utf-8-sig").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):].lstrip()
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", key):
+                continue
+            value = value.strip()
+            if not (len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"')):
+                value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                value = value[1:-1]
+            if key == "DYNA_CHART_VIEW_PATH" and value:
+                exe = Path(os.path.expanduser(value))
+                if not exe.is_absolute():
+                    value = str((resolved.parent / exe).resolve())
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv()
 
 # ---------------------------------------------------------------------------
 # Find the DynaChartView executable
@@ -353,13 +405,26 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="DynaChartView MCP Server")
     parser.add_argument(
         "--transport",
-        choices=["stdio", "sse"],
+        choices=["stdio", "sse", "http"],
         default="stdio",
-        help="Transport mode (default: stdio)",
+        help="Transport mode: stdio (default), sse, or streamable HTTP",
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host to bind in HTTP mode (default: 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port to bind in HTTP mode (default: 8000)",
     )
     args = parser.parse_args()
 
     if args.transport == "sse":
         mcp.run(transport="sse")
+    elif args.transport == "http":
+        mcp.run(transport="streamable-http", host=args.host, port=args.port)
     else:
         mcp.run()

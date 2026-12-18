@@ -141,9 +141,100 @@ The [Model Context Protocol](https://modelcontextprotocol.io) is an open standar
 
 ### MCP Server Setup
 
-The MCP server is a Python script (`dynachartview_mcp_server.py`) that lives alongside the `DynaChartView.exe` binary. To configure it:
+The MCP server is a Python script (`dynachartview_mcp_server.py`) that lives alongside the `DynaChartView.exe` binary. You can configure it in your MCP client (see below) or via a `.env` file placed next to the script (or in the current working directory). To use `.env`, copy `.env.example` to `.env` and set:
 
-#### Hermes Agent
+```dotenv
+DYNA_CHART_VIEW_PATH=path/to/DynaChartView.exe
+```
+
+Environment variables set by the MCP client take precedence over `.env` values.
+
+#### Streamable HTTP mode
+
+Start the server directly to expose the MCP endpoint over HTTP (default endpoint: `http://127.0.0.1:8000/mcp`):
+
+```bash
+python dynachartview_mcp_server.py --transport http
+```
+
+Use `--host` and `--port` to change the bind address and port:
+
+```bash
+python dynachartview_mcp_server.py --transport http --host 0.0.0.0 --port 8000
+```
+
+The default bind address is localhost. Binding to `0.0.0.0` exposes the server to the network; do so only when that is intended and protected appropriately.
+
+In HTTP mode the server runs outside the MCP client, so set `DYNA_CHART_VIEW_PATH` in the environment used to start the server (or place the executable next to the script / on `PATH`).
+
+##### Hermes Agent
+
+```yaml
+# ~/.hermes/config.yaml (or C:/Users/<username>/AppData/Local/hermes/config.yaml on Windows)
+mcp_servers:
+  dynachartview:
+    url: http://127.0.0.1:8000/mcp
+```
+
+Or add it from the command line:
+
+```bash
+hermes mcp add dynachartview http://127.0.0.1:8000/mcp
+```
+
+Then reload MCP servers with `/reload-mcp`.
+
+##### Codex
+
+```toml
+# ~/.codex/config.toml
+[mcp_servers.dynachartview]
+url = "http://127.0.0.1:8000/mcp"
+```
+
+Or add it from the command line:
+
+```bash
+codex mcp add dynachartview --url http://127.0.0.1:8000/mcp
+```
+
+##### Claude Code
+
+```bash
+claude mcp add --transport http dynachartview http://127.0.0.1:8000/mcp
+```
+
+Or add it to `.mcp.json` in your project root:
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+> **Note:** Claude Desktop custom connectors connect from Anthropic's cloud infrastructure and require a publicly reachable HTTPS endpoint. For a local HTTP server, use Claude Code, the stdio configuration above, or a tunnel.
+
+##### OMP
+
+Add the server to `~/.omp/agent/mcp.json` (user-level) or `.omp/mcp.json` (project-level):
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+#### Hermes Agent (stdio)
 
 ```yaml
 # ~/.hermes/config.yaml (or C:/Users/<username>/AppData/Local/hermes/config.yaml if using Windows)
@@ -161,12 +252,31 @@ Then reload MCP servers:
 /reload-mcp
 ```
 
-#### Claude Desktop
+#### Claude Desktop (stdio)
 
 ```json
 {
   "mcpServers": {
     "dynachartview": {
+      "command": "python",
+      "args": ["path/to/dynachartview_mcp_server.py"],
+      "env": {
+        "DYNA_CHART_VIEW_PATH": "path/to/DynaChartView.exe"
+      }
+    }
+  }
+}
+```
+
+#### OMP (stdio)
+
+Add the server to `~/.omp/agent/mcp.json` (user-level) or `.omp/mcp.json` (project-level):
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "type": "stdio",
       "command": "python",
       "args": ["path/to/dynachartview_mcp_server.py"],
       "env": {

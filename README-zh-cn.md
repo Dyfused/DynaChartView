@@ -141,9 +141,100 @@ DynaChartView 可作为 **MCP 服务器** 运行，让 AI 智能体（如 Claude
 
 ### MCP 服务器设置
 
-MCP 服务器是一个 Python 脚本（`dynachartview_mcp_server.py`），与 `DynaChartView.exe` 放在同一目录下。配置方法如下：
+MCP 服务器是一个 Python 脚本（`dynachartview_mcp_server.py`），与 `DynaChartView.exe` 放在同一目录下。你可以在 MCP 客户端中配置它（见下文），也可以通过放在脚本同目录（或当前工作目录）下的 `.env` 文件进行配置。使用 `.env` 时，将 `.env.example` 复制为 `.env` 并设置：
 
-#### Hermes Agent
+```dotenv
+DYNA_CHART_VIEW_PATH=path/to/DynaChartView.exe
+```
+
+由 MCP 客户端设置的环境变量优先级高于 `.env` 中的值。
+
+#### 可流式 HTTP 模式（Streamable HTTP）
+
+直接启动服务器即可通过 HTTP 暴露 MCP 端点（默认端点：`http://127.0.0.1:8000/mcp`）：
+
+```bash
+python dynachartview_mcp_server.py --transport http
+```
+
+使用 `--host` 和 `--port` 修改绑定地址和端口：
+
+```bash
+python dynachartview_mcp_server.py --transport http --host 0.0.0.0 --port 8000
+```
+
+默认绑定地址为 localhost。绑定到 `0.0.0.0` 会将服务器暴露到网络；仅在有此需要并采取适当保护措施时才应这样做。
+
+在 HTTP 模式下，服务器独立于 MCP 客户端运行，因此请在启动服务器的环境中设置 `DYNA_CHART_VIEW_PATH`（或将可执行文件放在脚本同目录下 / `PATH` 中）。
+
+##### Hermes Agent
+
+```yaml
+# ~/.hermes/config.yaml (Windows 系统为 C:/Users/<username>/AppData/Local/hermes/config.yaml)
+mcp_servers:
+  dynachartview:
+    url: http://127.0.0.1:8000/mcp
+```
+
+也可以通过命令行添加：
+
+```bash
+hermes mcp add dynachartview http://127.0.0.1:8000/mcp
+```
+
+然后使用 `/reload-mcp` 重新加载 MCP 服务器。
+
+##### Codex
+
+```toml
+# ~/.codex/config.toml
+[mcp_servers.dynachartview]
+url = "http://127.0.0.1:8000/mcp"
+```
+
+也可以通过命令行添加：
+
+```bash
+codex mcp add dynachartview --url http://127.0.0.1:8000/mcp
+```
+
+##### Claude Code
+
+```bash
+claude mcp add --transport http dynachartview http://127.0.0.1:8000/mcp
+```
+
+或在项目根目录的 `.mcp.json` 中添加：
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+> **注意：** Claude Desktop 的自定义连接器（custom connector）由 Anthropic 的云端基础设施发起连接，需要公网可访问的 HTTPS 端点。如需在本机使用本地 HTTP 服务器，请使用 Claude Code、上面的 stdio 配置，或通过隧道转发。
+
+##### OMP
+
+将服务器添加到 `~/.omp/agent/mcp.json`（用户级）或 `.omp/mcp.json`（项目级）：
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+#### Hermes Agent（stdio）
 
 ```yaml
 # ~/.hermes/config.yaml (Windows系统的hermes为 C:/Users/<username>/AppData/Local/hermes/config.yaml)
@@ -161,12 +252,31 @@ mcp_servers:
 /reload-mcp
 ```
 
-#### Claude Desktop
+#### Claude Desktop（stdio）
 
 ```json
 {
   "mcpServers": {
     "dynachartview": {
+      "command": "python",
+      "args": ["path/to/dynachartview_mcp_server.py"],
+      "env": {
+        "DYNA_CHART_VIEW_PATH": "path/to/DynaChartView.exe"
+      }
+    }
+  }
+}
+```
+
+#### OMP（stdio）
+
+将服务器添加到 `~/.omp/agent/mcp.json`（用户级）或 `.omp/mcp.json`（项目级）：
+
+```json
+{
+  "mcpServers": {
+    "dynachartview": {
+      "type": "stdio",
       "command": "python",
       "args": ["path/to/dynachartview_mcp_server.py"],
       "env": {
