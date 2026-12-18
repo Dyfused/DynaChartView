@@ -141,7 +141,47 @@ The [Model Context Protocol](https://modelcontextprotocol.io) is an open standar
 
 ### MCP Server Setup
 
-The MCP server is a Python script (`dynachartview_mcp_server.py`) that lives alongside the `DynaChartView.exe` binary. You can configure it in your MCP client (see below) or via a `.env` file placed next to the script (or in the current working directory). To use `.env`, copy `.env.example` to `.env` and set:
+The MCP server is a Python script (`dynachartview_mcp_server.py`) that lives alongside the `DynaChartView.exe` binary.
+
+#### Prerequisites
+
+- Python 3.10 or later
+- `fastmcp` (the only Python dependency):
+
+```bash
+pip install fastmcp
+```
+
+- The `DynaChartView` executable (the server wraps its CLI)
+
+#### Running the server
+
+```bash
+# stdio mode (default; used when launched by an MCP client)
+python dynachartview_mcp_server.py
+
+# Streamable HTTP mode (endpoint: http://127.0.0.1:8000/mcp)
+python dynachartview_mcp_server.py --transport http
+
+# Legacy HTTP SSE mode
+python dynachartview_mcp_server.py --transport sse
+```
+
+#### Launcher scripts
+
+Use the provided launcher scripts to select the transport mode and, for HTTP/SSE, the listen host and port interactively. They also accept positional arguments (`mode [host] [port]`):
+
+```bash
+# Windows
+launch_mcp_server.bat
+launch_mcp_server.bat http 0.0.0.0 8080
+
+# Linux / macOS
+bash launch_mcp_server.sh
+bash launch_mcp_server.sh http 0.0.0.0 8080
+```
+
+You can configure the executable path in your MCP client (see below) or via a `.env` file placed next to the script (or in the current working directory). To use `.env`, copy `.env.example` to `.env` and set:
 
 ```dotenv
 DYNA_CHART_VIEW_PATH=path/to/DynaChartView.exe

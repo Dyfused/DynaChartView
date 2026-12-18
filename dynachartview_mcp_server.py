@@ -423,7 +423,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.transport == "sse":
-        mcp.run(transport="sse")
+        mcp.run(transport="sse", host=args.host, port=args.port)
     elif args.transport == "http":
         mcp.run(transport="streamable-http", host=args.host, port=args.port)
     else:

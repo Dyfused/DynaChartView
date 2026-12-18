@@ -141,7 +141,47 @@ DynaChartView 可作为 **MCP 服务器** 运行，让 AI 智能体（如 Claude
 
 ### MCP 服务器设置
 
-MCP 服务器是一个 Python 脚本（`dynachartview_mcp_server.py`），与 `DynaChartView.exe` 放在同一目录下。你可以在 MCP 客户端中配置它（见下文），也可以通过放在脚本同目录（或当前工作目录）下的 `.env` 文件进行配置。使用 `.env` 时，将 `.env.example` 复制为 `.env` 并设置：
+MCP 服务器是一个 Python 脚本（`dynachartview_mcp_server.py`），与 `DynaChartView.exe` 放在同一目录下。
+
+#### 前置要求
+
+- Python 3.10 或更高版本
+- `fastmcp`（唯一的 Python 依赖）：
+
+```bash
+pip install fastmcp
+```
+
+- `DynaChartView` 可执行文件（服务器通过调用其 CLI 工作）
+
+#### 运行服务器
+
+```bash
+# stdio 模式（默认；由 MCP 客户端启动时使用）
+python dynachartview_mcp_server.py
+
+# 可流式 HTTP 模式（端点：http://127.0.0.1:8000/mcp）
+python dynachartview_mcp_server.py --transport http
+
+# 旧式 HTTP SSE 模式
+python dynachartview_mcp_server.py --transport sse
+```
+
+#### 启动脚本
+
+可以使用提供的启动脚本交互式选择传输模式；在 HTTP/SSE 模式下还可以选择监听地址和端口。也支持通过位置参数传入（`模式 [监听地址] [端口]`）：
+
+```bash
+# Windows
+launch_mcp_server.bat
+launch_mcp_server.bat http 0.0.0.0 8080
+
+# Linux / macOS
+bash launch_mcp_server.sh
+bash launch_mcp_server.sh http 0.0.0.0 8080
+```
+
+你可以在 MCP 客户端中配置可执行文件路径（见下文），也可以通过放在脚本同目录（或当前工作目录）下的 `.env` 文件进行配置。使用 `.env` 时，将 `.env.example` 复制为 `.env` 并设置：
 
 ```dotenv
 DYNA_CHART_VIEW_PATH=path/to/DynaChartView.exe
