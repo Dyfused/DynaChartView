@@ -697,7 +697,7 @@ renderer.render(chart, "output.png", options);
 
 ## 📄 License
 
-This project is developed by [AXIS5](https://github.com/AXIS5hacker), all rights reserved.
+This project is licensed under [MITNC-1.0](LICENSE.txt).
 
 ---
 
